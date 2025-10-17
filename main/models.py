@@ -75,6 +75,9 @@ class Vote(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     choice = models.CharField(max_length=3, choices=CHOICES)
     timestamp = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        unique_together = ('room', 'user')
 class AuctionItem(models.Model):
     room = models.OneToOneField(Room, on_delete=models.CASCADE, related_name='auction_item')
     photo = models.ImageField(upload_to='auction_items/', null=True, blank=True)

@@ -26,11 +26,12 @@ SECRET_KEY = 'django-insecure-iu$#htx)rb!p&fyzo2y4moj0@+#d4sd+&f382uw$r+9l=3@*7(
 DEBUG = True
 
 ALLOWED_HOSTS = []
-
-
+#CORS_ALLOWED_ORIGINS = ["http://localhost:8000","http://*"]
+CORS_ALLOW_ALL_ORIGINS = True
 # Application definition
 
 INSTALLED_APPS = [
+    'corsheaders',
     'daphne',
     'channels',
     'django.contrib.admin',
@@ -44,8 +45,20 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'main',
 ]
-
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',

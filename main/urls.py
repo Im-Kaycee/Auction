@@ -16,4 +16,8 @@ urlpatterns = [
     path('rooms/<int:room_id>/end/', end_room, name='end_room'),
     path('rooms/<int:room_id>/make_speaker/', make_speaker, name='make_speaker'),
     path('rooms/<int:room_id>/set_item/', set_auction_item, name='set_auction_item'),
+    path('rooms/<int:room_id>/remove_participant/', remove_participant, name='remove_participant'),
+    path('rooms/<int:room_id>/remove_speaker/', remove_speaker, name='remove_speaker'),
+    path('user/', UserDetailView, name='user_detail'),
+    path('rooms/<int:room_id>/', RoomDetailView, name='room_detail'),
 ]

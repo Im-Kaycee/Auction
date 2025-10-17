@@ -12,25 +12,25 @@ import os
 from .models import Room, Participant, Slide, AuctionItem
 from .serializers import UserSerializer, RoomSerializer, CreateRoomSerializer, SlideSerializer
 from .utils.pptx_converter import convert_pptx_to_images
-
+from rest_framework_simplejwt.tokens import RefreshToken
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
-        username = request.data.get('username')
-        password = request.data.get('password')
-        email = request.data.get('email', '')
-
-        if not username or not password:
-            return Response({'error': 'Username and password required.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        if User.objects.filter(username=username).exists():
-            return Response({'error': 'Username already taken.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        user = User.objects.create_user(username=username, password=password, email=email)
-        return Response({'message': 'User created successfully!'}, status=status.HTTP_201_CREATED)
+        response = super().post(request, *args, **kwargs)
+        
+        # If creation was successful, add tokens
+        if response.status_code == status.HTTP_201_CREATED:
+            user = User.objects.get(username=request.data['username'])
+            refresh = RefreshToken.for_user(user)
+            
+            response.data['access'] = str(refresh.access_token)
+            response.data['refresh'] = str(refresh)
+        
+        return response
+    
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def create_room(request):
@@ -120,6 +120,23 @@ def make_speaker(request, room_id):
     participant.save()
     return Response({'message': f'{participant.user.username} is now a speaker.'})
 @api_view(['POST'])
+@permission_classes({IsAuthenticated})
+def remove_participant(request, room_id):
+    room = get_object_or_404(Room, id=room_id, owner=request.user)
+    user_id = request.data.get('user_id')
+    participant = get_object_or_404(Participant, room=room, user_id=user_id)
+    participant.delete()
+    return Response({'message': f'{participant.user.username} has been removed from the room.'})
+@api_view(['POST'])
+@permission_classes({IsAuthenticated})
+def remove_speaker(request, room_id):
+    room = get_object_or_404(Room, id=room_id, owner=request.user)
+    user_id = request.data.get('user_id')
+    participant = get_object_or_404(Participant, room=room, user_id=user_id)
+    participant.role = 'participant'
+    participant.save()
+    return Response({'message': f'{participant.user.username} is no longer a speaker.'})
+@api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def set_auction_item(request, room_id):
     room = get_object_or_404(Room, id=room_id, owner=request.user)
@@ -131,3 +148,20 @@ def set_auction_item(request, room_id):
         }
     )
     return Response({'message': 'Auction item updated successfully!'})
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def UserDetailView(request):
+    serializer = UserSerializer(request.user)
+    return Response(serializer.data)
+from .serializers import RoomDetailSerializer
+@api_view(['GET'])
+@permission_classes({IsAuthenticated})
+def RoomDetailView(request, room_id):
+    room = get_object_or_404(Room, id=room_id)
+    
+    # Check if user is a participant in the room
+    if not Participant.objects.filter(room=room, user=request.user).exists():
+        return Response({'error': 'You are not a participant in this room'}, status=status.HTTP_403_FORBIDDEN)
+    
+    serializer = RoomDetailSerializer(room, context={'request': request})
+    return Response(serializer.data)

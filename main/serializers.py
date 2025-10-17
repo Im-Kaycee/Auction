@@ -78,3 +78,17 @@ class VoteSerializer(serializers.ModelSerializer):
         model = Vote
         fields = ('id', 'room', 'user', 'choice', 'timestamp')
         read_only_fields = ('user', 'timestamp')
+class RoomDetailSerializer(serializers.ModelSerializer):
+    owner = serializers.CharField(source='owner.username', read_only=True)
+    slides = SlideSerializer(many=True, read_only=True)
+    participants = ParticipantSerializer(many=True, read_only=True)
+    bids = BidSerializer(many=True, read_only=True)
+    votes = VoteSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Room
+        fields = ('id', 'title', 'room_type', 'owner', 'created_at',
+                  'is_active', 'time_per_speaker', 'pptx_file', 
+                  'slides', 'participants', 'bids', 'votes')
+        read_only_fields = ('owner', 'created_at', 'is_active', 
+                            'slides', 'participants', 'bids', 'votes')
